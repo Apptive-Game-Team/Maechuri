@@ -7,6 +7,10 @@
 ![Gemini](https://img.shields.io/badge/Gemini-4285F4?style=flat-square&logo=googlegemini&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
+![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-222222?style=flat-square&logo=githubpages&logoColor=white)
+
 ## 📋 프로젝트 개요
 
 **매추리는 매일 새로운 사건을 수사하는 웹 추리 게임입니다.** 플레이어는 사건 현장을 조사하고 용의자에게 직접 질문합니다. 수사 노트에 모인 단서와 진술을 대조해 범인을 찾고 추리 결과를 제출합니다.
@@ -25,7 +29,7 @@
 | 개발 인원 | 2명 |
 | 플랫폼 | 웹 브라우저 · [수사 노트 화면 예시](https://github.com/Apptive-Game-Team/MaechuriClient/blob/HEAD/docs/VISUAL_DEMO.md) |
 
-[기술 스택](#stack) · [시스템 아키텍처](#architecture) · [주요 기능](#features) · [주요 API](#api) · [테스트 전략](#tests) · [기술적 과제](#engineering) · [저장소 활동](#activity)
+[기술 스택](#stack) · [시스템 아키텍처](#architecture) · [배포 아키텍처](#deployment) · [주요 기능](#features) · [주요 API](#api) · [테스트 전략](#tests) · [기술적 과제](#engineering) · [저장소 활동](#activity)
 
 <a id="stack"></a>
 
@@ -87,6 +91,51 @@ sequenceDiagram
 | `interactedAt` | 조사 시각 기록 | 용의자와 대화하거나 단서를 확인한 시각 |
 
 [수사 노트 조회](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/game/service/RecordService.kt#L61-L106)에서는 세션 기록을 종류별로 묶습니다. 예를 들어 단서 5개를 발견했다면 해당 사건의 단서 목록을 한 번 조회한 뒤 발견한 ID만 골라냅니다. 이 방식은 항목마다 데이터베이스에 요청하는 횟수를 줄이지만, 발견하지 않은 단서도 메모리로 읽어옵니다.
+
+<a id="deployment"></a>
+
+## 🚀 배포 아키텍처
+
+각 저장소의 `main` 브랜치에 변경 사항이 올라오면 GitHub Actions가 해당 구성 요소를 빌드합니다. [클라이언트 워크플로](https://github.com/Apptive-Game-Team/MaechuriClient/blob/main/.github/workflows/deploy.yml)는 `npm ci`와 `npm run build`를 실행해 정적 파일을 GitHub Pages에 배포합니다. 두 서버는 각각 Docker 이미지를 만들어 GitHub Container Registry(GHCR)에 게시합니다.
+
+```mermaid
+flowchart TB
+    subgraph CI["GitHub Actions · 빌드와 게시"]
+        C["클라이언트 · npm"] --> P["GitHub Pages"]
+        M["메인 서버 · Docker Buildx"] --> GM["GHCR · maechuri-main"]
+        A["AI 서버 · Docker Buildx"] --> GA["GHCR · maechuri-ai"]
+    end
+    subgraph RUN["실행 환경"]
+        B["브라우저"] -->|수사 요청| S["Spring Boot"]
+        S -->|사건 생성 · 대화 · 판정| F["FastAPI"]
+        F -->|작업 상태| R[("Redis")]
+        F -->|사건 정보 검색| D[("PostgreSQL · pgvector")]
+    end
+    P -->|정적 파일| B
+    GM -.->|이미지 실행| S
+    GA -.->|이미지 실행| F
+```
+
+점선은 게시한 이미지를 실행하는 단계입니다. 두 서버의 공개 워크플로는 GHCR에 이미지를 올리는 단계까지 포함합니다. 운영 서버의 이미지 교체와 컨테이너 재시작은 이 워크플로에 포함되지 않습니다.
+
+### 🐳 Docker 이미지 구성
+
+두 서버 모두 `linux/arm64`용 이미지를 빌드합니다. 배포 버전을 추적하려면 `latest`와 함께 게시하는 커밋 태그를 확인합니다.
+
+| 서버 | 빌드 및 실행 방식 | 이미지 태그 |
+| --- | --- | --- |
+| [메인 서버 Dockerfile](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/main/Dockerfile) | Gradle과 JDK 21로 실행 JAR을 빌드한 뒤 JRE 21 이미지에 JAR만 복사합니다. | [메인 서버 CI](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/main/.github/workflows/ci.yml) · `latest`, 전체 커밋 SHA |
+| [AI 서버 Dockerfile](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/main/Dockerfile) | Python 3.12 이미지에 BGE-M3 모델을 미리 내려받고 Uvicorn으로 FastAPI를 실행합니다. | [AI 서버 CI](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/main/.github/workflows/ci.yml) · `latest`, `sha-<짧은 커밋 SHA>` |
+
+### AI 서버와 Redis 로컬 실행
+
+[AI 서버 저장소](https://github.com/Apptive-Game-Team/MaechuriAIServer) 루트에서 [환경 변수 예시](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/main/.env.example)를 참고해 `.env`를 준비합니다. [Docker Compose](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/main/docker-compose.yml)는 AI 서버와 Redis를 실행합니다. PostgreSQL 연결과 외부 AI 서비스 인증 정보는 별도로 설정합니다.
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail 50 app
+```
 
 <a id="features"></a>
 
