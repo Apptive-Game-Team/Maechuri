@@ -62,7 +62,6 @@
 ![사건 개요와 설정을 바탕으로 지도, 용의자, 단서를 생성하고 해결 가능성을 검토한 뒤 저장된 사건에 공개일을 등록하거나 관리자 요청으로 용의자와 단서 이미지를 생성하는 과정](docs/architecture/maechuri-workflow.svg)
 
 - **[LangGraph](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/scenario/scenario_generation_graph.py#L40-L47)** — [단계별 결과를 저장](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/scenario/scenario_service.py#L77-L129)해 같은 요청에서 완료한 단계 재사용
-- **[해결 가능성 검토](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/scenario/scenario_service.py#L175-L223)** — 추리 근거가 부족하면 지도를 유지하고 용의자와 단서만 최대 2회 재생성
 - **[공개 예약](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/scenario/scheduler/ScenarioDailyScheduler.kt#L95-L124)** — 메인 서버가 완료된 사건 ID에 다음 날 날짜를 등록
 - **[관리자 API](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/admin/AdminController.kt#L230-L235)** — 용의자와 단서의 외형 설명으로 [이미지를 생성해 MinIO에 저장](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/storage/service/ImageGenerationService.kt#L157-L224)
 
@@ -138,10 +137,12 @@ docker compose logs --tail 50 app
 | GET | 기본 경로 | `year`, `month`로 사건 일정을 조회합니다. 생략하면 현재 연월을 사용합니다. |
 | GET | `/today/data/map` | 오늘의 사건 지도를 불러옵니다. |
 | GET | `/{scenarioId}/data/map` | 선택한 사건의 지도를 불러옵니다. |
-| POST | `/{scenarioId}/interact/{objectId}` | 단서를 조사하거나 인물에게 질문합니다. |
+| POST | `/{scenarioId}/interact/{objectId}` | [대상 ID](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/game/service/InteractionService.kt#L35-L52)에 따라 [단서 조회](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/game/service/InteractionService.kt#L110-L123)(`c:1`) 또는 [용의자 심문](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/game/service/InteractionService.kt#L71-L99)(`s:1`) |
 | GET | `/{scenarioId}/records` | 수사 노트에 모인 기록을 조회합니다. |
 | GET | `/{scenarioId}/records/{recordId}` | `f:1`처럼 종류와 번호를 지정해 항목 하나를 조회합니다. |
 | POST | `/{scenarioId}/solve` | 추리 결과를 제출하고 판정을 받습니다. |
+
+- **[요청 제한](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/global/config/ApiLimitConfig.kt)** — [`api_limit` 쿠키](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/global/config/factor/CookieFactor.kt#L9-L32)와 [`fingerPrintId` 헤더](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/global/config/factor/FingerPrintFactor.kt)에 각각 하루 100회 한도 적용
 
 ### 메인 서버에서 AI 서버로 보내는 요청
 
@@ -177,34 +178,25 @@ docker compose logs --tail 50 app
 
 ## 핵심 설계
 
-### 단서 조사와 용의자 심문을 한 API로 처리하기
+### 1. 추리 근거가 부족한 사건의 부분 재생성
 
-- **[상호작용 서비스](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/game/service/InteractionService.kt#L35-L52)** — `objectId`의 첫 글자로 단서 조회와 용의자 대화 구분
+- **문제** — 생성한 단서와 진술만으로 사건을 풀 수 없을 때 전체 생성을 반복하면 지도 생성 비용까지 다시 발생
+- **[재생성 범위](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/scenario/scenario_service.py#L175-L223)** — 평가에서 지적한 내용을 반영해 용의자와 단서만 최대 2회 재생성. 끝까지 해결할 수 없으면 해당 작업을 실패로 처리
 
-```kotlin
-return when (tag) {
-    "s" -> handleSuspectInteraction(scenarioId, objectRealId, request, gameSessionId)
-    "i" -> handleDetectiveInteraction(scenarioId, request, gameSessionId)
-    "c" -> handleClueInteraction(scenarioId, objectRealId, gameSessionId)
-    else -> throw IllegalArgumentException("Unknown object id type: $tag. Must be 's', 'i', or 'c'")
-}
+```python
+self.state_manager.clear_intermediate_state(
+    request_id, "suspects_result"
+)
+self.state_manager.clear_intermediate_state(
+    request_id, "clue_result"
+)
 ```
 
-- [단서 조사](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/game/service/InteractionService.kt#L110-L123) — `c:1` 선택 시 AI 호출 없이 DB에서 이름과 설명 조회
-- [용의자 심문](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/game/service/InteractionService.kt#L71-L99) — `s:1`에 질문하면 AI 서버가 진술 생성. `revealed_fact_ids`에 담긴 사실을 수사 노트에 추가
-
-### 외부 AI 호출 비용 관리
-
-- **[경로별 요청 제한](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/global/config/ApiLimitConfig.kt)** — `/api/scenarios/**`에 WebFlux 요청 제한 규칙 두 개 등록. 각 규칙의 한도는 하루 100회
-- **집계 방식** — [`api_limit` 쿠키](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/global/config/factor/CookieFactor.kt#L9-L32)와 [`fingerPrintId` 헤더](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/global/config/factor/FingerPrintFactor.kt)를 각각 집계. 수사 기록용 세션과 별도로 관리
-
-### 다음 날 사건의 중복 생성과 실패 처리
+### 2. 다음 날 사건 생성 작업의 재시도와 중복 방지
 
 ![메인 서버가 다음 날 사건 생성을 요청하면 AI 서버가 Redis에 작업을 등록합니다. 메인 서버는 30초마다 최대 240회 상태를 조회합니다.](docs/architecture/maechuri-queue.svg)
 
-- **[스케줄러](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/main/src/main/kotlin/com/maechuri/mainserver/scenario/scheduler/ScenarioDailyScheduler.kt)** — 기동 시점과 자정에 다음 날 사건의 등록 여부를 먼저 확인
-
-- **재시도** — 요청당 최대 2시간 대기, 최초 요청 포함 최대 5회
+- **[스케줄러](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/main/src/main/kotlin/com/maechuri/mainserver/scenario/scheduler/ScenarioDailyScheduler.kt)** — 기동 시점과 자정에 다음 날 사건이 없으면 생성 요청. 요청당 최대 2시간 대기하고 최초 요청 포함 최대 5회 시도
 - **[AI 서버](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/api/routes/scenario.py#L111-L132)** — Redis에 같은 키가 있으면 처리 중에는 HTTP 409, 완료 후에는 기존 사건 ID 반환
 
 ```python
@@ -219,7 +211,7 @@ if existing_task is not None:
 
 - **중복 방지 한계** — [메인 서버](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/scenario/service/ScenarioGenerationService.kt#L15-L19)는 요청마다 새 UUID 발급. 응답이 늦어 재시도하면 같은 날짜의 작업이 서로 다른 키로 동시 실행될 수 있음
 
-### AI 서버 빌드에서 임베딩 모델 재사용
+### 3. 소스 변경 시 임베딩 모델 다운로드 생략
 
 ![소스 변경 시 BGE-M3 다운로드 레이어의 재사용 여부](docs/architecture/maechuri-build.svg)
 
