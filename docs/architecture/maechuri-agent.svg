@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="362" viewBox="0 0 1000 362" role="img" aria-labelledby="desc">
+<title id="desc">질문과 단서를 받은 대화 서비스는 심문 압박도에 따라 관련 사실을 검색합니다. 용의자 에이전트는 필요한 경우 자기 정보를 조회하거나 보완한 뒤 답변합니다.</title>
+<!-- Simple Icons 13.21.0 · https://github.com/simple-icons/simple-icons/tree/13.21.0/icons -->
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path fill="#566470" d="M0 0L7 3.5L0 7Z"/></marker></defs>
+<rect width="1000" height="362" fill="white"/>
+<g font-family="Arial, Malgun Gothic, sans-serif">
+<rect x="24" y="60" width="204" height="80" fill="#f8fafc" stroke="#7b8995" stroke-width="1.4"/>
+<path transform="translate(42 82) scale(1.50000)" fill="white" stroke="#374d61" stroke-linejoin="round" stroke-width="1.25" d="M1 3H23V21H1ZM1 8H23M4 5.5H5M7 5.5H8M10 5.5H11M4 12H10V18H4ZM13 12H20M13 16H18"/>
+<text x="150" y="94" font-size="19" fill="#1e2b38" text-anchor="middle">플레이어</text>
+<text x="150" y="120" font-size="16" fill="#465968" text-anchor="middle">질문 · 제시한 단서</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M228 100H303" marker-end="url(#a)"/>
+<rect x="305" y="60" width="342" height="80" fill="#f8fafc" stroke="#7b8995" stroke-width="1.4"/>
+<path transform="translate(323 82) scale(1.50000)" fill="white" stroke="#374d61" stroke-linejoin="round" stroke-width="1.25" d="M2 3H22V10H2ZM2 14H22V21H2ZM5 6.5H7M5 17.5H7M13 6.5H19M13 17.5H19"/>
+<text x="500" y="94" font-size="19" fill="#1e2b38" text-anchor="middle">대화 서비스</text>
+<text x="500" y="120" font-size="16" fill="#465968" text-anchor="middle">세션 · 용의자 · 심문 압박도</text>
+<rect x="746" y="60" width="229" height="80" fill="#f8fafc" stroke="#7b8995" stroke-width="1.4"/>
+<path transform="translate(764 82) scale(1.50000)" fill="white" stroke="#374d61" stroke-linejoin="round" stroke-width="1.25" d="M2 5A10 4 0 1 0 22 5A10 4 0 1 0 2 5V19A10 4 0 0 0 22 19V5M2 12A10 4 0 0 0 22 12"/>
+<text x="884.5" y="94" font-size="19" fill="#1e2b38" text-anchor="middle">RAG 검색</text>
+<text x="884.5" y="120" font-size="16" fill="#465968" text-anchor="middle">사건 · 대화 기록</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M647 88H745" marker-end="url(#a)"/>
+<text x="696" y="76" font-size="17" fill="#1e2b38" text-anchor="middle">질문</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M745 112H647" marker-end="url(#a)"/>
+<text x="696" y="137" font-size="17" fill="#1e2b38" text-anchor="middle">사실</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M476 140V237" marker-end="url(#a)"/>
+<text x="489" y="194.5" font-size="17" fill="#1e2b38" text-anchor="start">질문 · 단서 · 검색한 사실</text>
+<rect x="305" y="238" width="342" height="80" fill="#f8fafc" stroke="#7b8995" stroke-width="1.4"/>
+<path transform="translate(323 260) scale(1.50000)" fill="white" stroke="#226898" stroke-linejoin="round" stroke-width="1.25" d="M4 6L19 4L20 19L5 20ZM4 6L20 19M1 3H7V9H1ZM16 1H22V7H16ZM17 16H23V22H17ZM2 17H8V23H2Z"/>
+<text x="500" y="272" font-size="19" fill="#1e2b38" text-anchor="middle">용의자 에이전트</text>
+<text x="500" y="298" font-size="16" fill="#465968" text-anchor="middle">LangGraph · Gemini</text>
+<rect x="16" y="238" width="199" height="80" fill="#f8fafc" stroke="#7b8995" stroke-width="1.4"/>
+<text x="115.5" y="272" font-size="19" fill="#1e2b38" text-anchor="middle">자기 정보 도구</text>
+<text x="115.5" y="298" font-size="16" fill="#465968" text-anchor="middle">resolve_self_info</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M215 265H304" marker-end="url(#a)"/>
+<text x="259.5" y="253" font-size="17" fill="#1e2b38" text-anchor="middle">사실</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M304 289H215" marker-end="url(#a)"/>
+<text x="259.5" y="314" font-size="17" fill="#1e2b38" text-anchor="middle">요청</text>
+<rect x="746" y="238" width="229" height="80" fill="#f8fafc" stroke="#7b8995" stroke-width="1.4"/>
+<text x="860.5" y="272" font-size="19" fill="#1e2b38" text-anchor="middle">심문 응답</text>
+<text x="860.5" y="298" font-size="16" fill="#465968" text-anchor="middle">진술 · 압박도 · 사실 ID</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M647 278H745" marker-end="url(#a)"/>
+<text x="696" y="266" font-size="17" fill="#1e2b38" text-anchor="middle">세션 갱신</text>
+</g></svg>
