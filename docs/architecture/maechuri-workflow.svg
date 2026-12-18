@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="431" viewBox="0 0 1000 431" role="img" aria-labelledby="desc">
+<title id="desc">LangGraph로 사건을 작성하고 설정을 검토한 뒤 콘텐츠를 생성합니다. 풀 수 없는 사건은 용의자와 단서만 다시 생성합니다. 저장된 사건의 공개일 등록과 관리자 이미지 생성은 별도입니다.</title>
+<!-- Simple Icons 13.21.0 · https://github.com/simple-icons/simple-icons/tree/13.21.0/icons -->
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path fill="#566470" d="M0 0L7 3.5L0 7Z"/></marker></defs>
+<rect width="1000" height="431" fill="white"/>
+<g font-family="Arial, Malgun Gothic, sans-serif">
+<rect x="18" y="15" width="964" height="212" fill="none" stroke="#75818b" stroke-width="1.5"/>
+<text x="36" y="43" font-size="18" fill="#1e2b38" text-anchor="start">AI 서버  ·  LangGraph</text>
+<rect x="42" y="70" width="190" height="80" fill="#f8fafc" stroke="#7b8995" stroke-width="1.4"/>
+<text x="137" y="104" font-size="19" fill="#1e2b38" text-anchor="middle">사건 작성</text>
+<text x="137" y="130" font-size="16" fill="#465968" text-anchor="middle">주제 → 사건 개요</text>
+<rect x="277" y="70" width="190" height="80" fill="#f8fafc" stroke="#7b8995" stroke-width="1.4"/>
+<text x="372" y="104" font-size="19" fill="#1e2b38" text-anchor="middle">설정 확장</text>
+<text x="372" y="130" font-size="16" fill="#465968" text-anchor="middle">뼈대 · 세부 설정</text>
+<rect x="512" y="70" width="214" height="80" fill="#f8fafc" stroke="#7b8995" stroke-width="1.4"/>
+<text x="619" y="104" font-size="19" fill="#1e2b38" text-anchor="middle">콘텐츠 생성</text>
+<text x="619" y="130" font-size="16" fill="#465968" text-anchor="middle">지도 · 용의자 · 단서</text>
+<rect x="771" y="70" width="187" height="80" fill="#f8fafc" stroke="#7b8995" stroke-width="1.4"/>
+<text x="864.5" y="104" font-size="19" fill="#1e2b38" text-anchor="middle">해결 가능성</text>
+<text x="864.5" y="130" font-size="16" fill="#465968" text-anchor="middle">추리 근거 검토</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M232 110H276" marker-end="url(#a)"/>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M467 110H511" marker-end="url(#a)"/>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M726 110H770" marker-end="url(#a)"/>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M429 150V202H312V151" marker-end="url(#a)"/>
+<text x="370" y="184" font-size="16" fill="#1e2b38" text-anchor="middle">평가 · 보완</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M865 150V202H620V151" marker-end="url(#a)"/>
+<text x="744" y="187" font-size="16" fill="#1e2b38" text-anchor="middle">실패 시 용의자 · 단서 재생성</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M919 150V299" marker-end="url(#a)"/>
+<text x="930" y="268" font-size="16" fill="#566470" text-anchor="start">통과</text>
+<text x="202" y="271" font-size="17" fill="#566470" text-anchor="middle">관리자 요청 시</text>
+<text x="702" y="271" font-size="17" fill="#566470" text-anchor="middle">사건 생성 완료 후</text>
+<rect x="745" y="300" width="233" height="80" fill="#f8fafc" stroke="#7b8995" stroke-width="1.4"/>
+<path transform="translate(763 322) scale(1.50000)" fill="white" stroke="#374d61" stroke-linejoin="round" stroke-width="1.25" d="M2 5A10 4 0 1 0 22 5A10 4 0 1 0 2 5V19A10 4 0 0 0 22 19V5M2 12A10 4 0 0 0 22 12"/>
+<text x="885.5" y="334" font-size="19" fill="#1e2b38" text-anchor="middle">사건 저장</text>
+<text x="885.5" y="360" font-size="16" fill="#465968" text-anchor="middle">PostgreSQL</text>
+<rect x="438" y="300" width="216" height="80" fill="#f8fafc" stroke="#7b8995" stroke-width="1.4"/>
+<path transform="translate(456 322) scale(1.50000)" fill="white" stroke="#374d61" stroke-linejoin="round" stroke-width="1.25" d="M2 3H22V10H2ZM2 14H22V21H2ZM5 6.5H7M5 17.5H7M13 6.5H19M13 17.5H19"/>
+<text x="570" y="334" font-size="19" fill="#1e2b38" text-anchor="middle">메인 서버</text>
+<text x="570" y="360" font-size="16" fill="#465968" text-anchor="middle">공개일 등록</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M745 340H655" marker-end="url(#a)"/>
+<text x="700" y="328" font-size="17" fill="#1e2b38" text-anchor="middle">사건 ID</text>
+<rect x="23" y="300" width="155" height="80" fill="#f8fafc" stroke="#7b8995" stroke-width="1.4"/>
+<text x="100.5" y="334" font-size="19" fill="#1e2b38" text-anchor="middle">관리자 API</text>
+<text x="100.5" y="360" font-size="16" fill="#465968" text-anchor="middle">이미지 생성</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M178 340H237" marker-end="url(#a)"/>
+<rect x="239" y="300" width="142" height="80" fill="#f8fafc" stroke="#7b8995" stroke-width="1.4"/>
+<text x="310" y="334" font-size="19" fill="#1e2b38" text-anchor="middle">MinIO</text>
+<text x="310" y="360" font-size="16" fill="#465968" text-anchor="middle">이미지 저장</text>
+</g></svg>

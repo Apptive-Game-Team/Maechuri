@@ -29,7 +29,7 @@
 | 개발 인원 | 2명 |
 | 플랫폼 | 웹 브라우저 · [수사 노트 화면 예시](https://github.com/Apptive-Game-Team/MaechuriClient/blob/HEAD/docs/VISUAL_DEMO.md) |
 
-[기술 스택](#stack) · [시스템 아키텍처](#architecture) · [배포 아키텍처](#deployment) · [주요 기능](#features) · [주요 API](#api) · [테스트 전략](#tests) · [핵심 설계](#engineering) · [저장소 활동](#activity)
+[기술 스택](#stack) · [시스템 아키텍처](#architecture) · [심문 에이전트](#용의자-심문-에이전트) · [사건 생성](#사건-생성-워크플로) · [배포 아키텍처](#deployment) · [주요 기능](#features) · [주요 API](#api) · [테스트 전략](#tests) · [핵심 설계](#engineering) · [저장소 활동](#activity)
 
 <a id="stack"></a>
 
@@ -49,10 +49,22 @@
 
 ![React에서 보낸 수사 요청을 메인 서버가 처리합니다. AI 서버는 Gemini로 진술과 판정을 생성하고 Redis와 PostgreSQL에서 작업 상태와 사건 정보를 조회합니다.](docs/architecture/maechuri-system.svg)
 
-### 사건과 이미지 생성
+### 용의자 심문 에이전트
 
-- **[LangGraph 시나리오 생성](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/scenario/scenario_generation_graph.py#L40-L47)** — 사건 작성, 설정 확장, 세부 콘텐츠 생성을 순서대로 실행
-- **[이미지 생성과 저장](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/storage/service/ImageGenerationService.kt#L157-L224)** — 용의자와 단서의 외형 설명으로 이미지 생성. 원본 업로드 후 크기 조정과 배경 제거를 거쳐 MinIO에 저장
+![질문과 단서를 받은 용의자 에이전트가 검색된 사실을 참고하고 필요할 때 자기 정보 도구를 호출하는 구조](docs/architecture/maechuri-agent.svg)
+
+- **[사실 검색](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/npc/chat_service.py#L255-L270)** — 질문과 관련된 사실 중 현재 심문 압박도에서 공개할 수 있는 내용만 전달
+- **[도구 호출](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/agent/suspect_actor.py#L91-L155)** — 용의자 정보가 부족하면 [`resolve_self_info`](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/npc/chat_service.py#L276-L318)로 사실을 조회하거나 생성한 뒤 답변을 다시 결정
+- **[심문 기록](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/npc/chat_service.py#L319-L369)** — 세션의 압박도를 갱신하고 진술과 공개된 사실 ID 반환
+
+### 사건 생성 워크플로
+
+![사건 개요와 설정을 바탕으로 지도, 용의자, 단서를 생성하고 해결 가능성을 검토한 뒤 사건을 저장하고 공개일을 등록하는 과정](docs/architecture/maechuri-workflow.svg)
+
+- **[LangGraph](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/scenario/scenario_generation_graph.py#L40-L47)** — [단계별 결과를 저장](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/scenario/scenario_service.py#L77-L129)해 같은 요청에서 완료한 단계 재사용
+- **[해결 가능성 검토](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/scenario/scenario_service.py#L175-L223)** — 추리 근거가 부족하면 지도를 유지하고 용의자와 단서만 최대 2회 재생성
+- **[공개 예약](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/scenario/scheduler/ScenarioDailyScheduler.kt#L95-L124)** — 메인 서버가 완료된 사건 ID에 다음 날 날짜를 등록
+- **[관리자 API](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/admin/AdminController.kt#L230-L235)** — 용의자와 단서의 외형 설명으로 [이미지를 생성해 MinIO에 저장](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/storage/service/ImageGenerationService.kt#L157-L224)
 
 ### 수사 노트의 데이터 구조
 
@@ -154,7 +166,7 @@ docker compose logs --tail 50 app
 ### 시간 초과 재현
 
 - **[스케줄러 테스트](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/test/kotlin/com/maechuri/mainserver/scenario/scheduler/ScenarioDailySchedulerTest.kt#L153-L165)** — AI 서버가 계속 `PROCESSING`을 반환하도록 설정
-- **검증 조건** — 재시도 한도 도달 후 이미지 생성과 사건 공개일 등록 모두 미실행
+- **검증 조건** — 재시도 한도에 도달하면 사건 공개일 등록 생략
 - **실행 위치** — 메인 서버 저장소 루트
 
 ```bash
