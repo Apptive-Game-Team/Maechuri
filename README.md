@@ -59,7 +59,7 @@
 
 ### 사건 생성 워크플로
 
-![사건 개요와 설정을 바탕으로 지도, 용의자, 단서를 생성하고 해결 가능성을 검토한 뒤 사건을 저장하고 공개일을 등록하는 과정](docs/architecture/maechuri-workflow.svg)
+![사건 개요와 설정을 바탕으로 지도, 용의자, 단서를 생성하고 해결 가능성을 검토한 뒤 저장된 사건에 공개일을 등록하거나 관리자 요청으로 용의자와 단서 이미지를 생성하는 과정](docs/architecture/maechuri-workflow.svg)
 
 - **[LangGraph](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/scenario/scenario_generation_graph.py#L40-L47)** — [단계별 결과를 저장](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/scenario/scenario_service.py#L77-L129)해 같은 요청에서 완료한 단계 재사용
 - **[해결 가능성 검토](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/services/scenario/scenario_service.py#L175-L223)** — 추리 근거가 부족하면 지도를 유지하고 용의자와 단서만 최대 2회 재생성
