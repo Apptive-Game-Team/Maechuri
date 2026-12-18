@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="231" viewBox="0 0 1000 231" role="img" aria-labelledby="desc">
+<title id="desc">소스만 바뀌었을 때 Docker가 BGE-M3 다운로드 레이어를 재사용하도록 소스 복사를 모델 다운로드 뒤로 옮긴 구성입니다.</title>
+<!-- Simple Icons 13.21.0 · https://github.com/simple-icons/simple-icons/tree/13.21.0/icons -->
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path fill="#566470" d="M0 0L7 3.5L0 7Z"/></marker></defs>
+<rect width="1000" height="231" fill="white"/>
+<g font-family="Arial, Malgun Gothic, sans-serif">
+<text x="100" y="68" font-size="20" fill="#1e2b38" text-anchor="middle">변경 전</text>
+<rect x="205" y="28" width="210" height="68" fill="#edf8f4" stroke="#146859"/>
+<text x="310" y="56" font-size="19" fill="#146859" text-anchor="middle">의존성 설치</text>
+<text x="310" y="81" font-size="16" fill="#1e2b38" text-anchor="middle">캐시 재사용</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M415 62H483" marker-end="url(#a)"/>
+<rect x="485" y="28" width="210" height="68" fill="#f5f8fb" stroke="#1e2b38"/>
+<text x="590" y="56" font-size="19" fill="#1e2b38" text-anchor="middle">소스 복사</text>
+<text x="590" y="81" font-size="16" fill="#1e2b38" text-anchor="middle">코드 변경</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M695 62H763" marker-end="url(#a)"/>
+<rect x="765" y="28" width="210" height="68" fill="#fdf3ec" stroke="#954421"/>
+<text x="870" y="56" font-size="19" fill="#954421" text-anchor="middle">BGE-M3 다운로드</text>
+<text x="870" y="81" font-size="16" fill="#1e2b38" text-anchor="middle">다시 실행</text>
+<text x="100" y="172" font-size="20" fill="#1e2b38" text-anchor="middle">순서 변경 후</text>
+<rect x="205" y="132" width="210" height="68" fill="#edf8f4" stroke="#146859"/>
+<text x="310" y="160" font-size="19" fill="#146859" text-anchor="middle">의존성 설치</text>
+<text x="310" y="185" font-size="16" fill="#1e2b38" text-anchor="middle">캐시 재사용</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M415 166H483" marker-end="url(#a)"/>
+<rect x="485" y="132" width="210" height="68" fill="#edf8f4" stroke="#146859"/>
+<text x="590" y="160" font-size="19" fill="#146859" text-anchor="middle">BGE-M3 다운로드</text>
+<text x="590" y="185" font-size="16" fill="#1e2b38" text-anchor="middle">캐시 재사용</text>
+<path fill="none" stroke="#566470" stroke-width="1.8" d="M695 166H763" marker-end="url(#a)"/>
+<rect x="765" y="132" width="210" height="68" fill="#f5f8fb" stroke="#1e2b38"/>
+<text x="870" y="160" font-size="19" fill="#1e2b38" text-anchor="middle">소스 복사</text>
+<text x="870" y="185" font-size="16" fill="#1e2b38" text-anchor="middle">코드 변경</text>
+</g></svg>

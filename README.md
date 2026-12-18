@@ -17,7 +17,7 @@
 
 ### 핵심 특징
 
-- **오늘의 사건** — 매일 자정에 다음 날 공개할 사건을 미리 생성
+- **오늘의 사건** — 공개 시각에 바로 조사할 수 있도록 전날 자정에 미리 생성
 - **자유 심문** — AI가 사건 정보와 용의자의 입장에 맞춰 플레이어의 질문에 답변
 - **수사 노트** — 브라우저 세션 쿠키로 발견한 단서와 진술을 이어서 확인하고 추리 결과 제출
 
@@ -29,7 +29,7 @@
 | 개발 인원 | 2명 |
 | 플랫폼 | 웹 브라우저 · [수사 노트 화면 예시](https://github.com/Apptive-Game-Team/MaechuriClient/blob/HEAD/docs/VISUAL_DEMO.md) |
 
-[기술 스택](#stack) · [시스템 아키텍처](#architecture) · [배포 아키텍처](#deployment) · [주요 기능](#features) · [주요 API](#api) · [테스트 전략](#tests) · [기술적 과제](#engineering) · [저장소 활동](#activity)
+[기술 스택](#stack) · [시스템 아키텍처](#architecture) · [배포 아키텍처](#deployment) · [주요 기능](#features) · [주요 API](#api) · [테스트 전략](#tests) · [핵심 설계](#engineering) · [저장소 활동](#activity)
 
 <a id="stack"></a>
 
@@ -47,17 +47,7 @@
 
 ## 시스템 아키텍처
 
-- **메인 서버** — 사건 공개 일정과 플레이어별 수사 기록 관리
-- **AI 서버** — 사건 생성, 용의자 대화, 추리 결과 판정
-
 ![React에서 보낸 수사 요청을 메인 서버가 처리합니다. AI 서버는 Gemini로 진술과 판정을 생성하고 Redis와 PostgreSQL에서 작업 상태와 사건 정보를 조회합니다.](docs/architecture/maechuri-system.svg)
-
-### 사건 생성과 실시간 수사의 분리
-
-- **사전 생성** — 메인 서버가 다음 날 사건을 비동기로 요청하고 작업 키로 진행 상황 조회
-- **실시간 수사** — 이미 공개된 사건의 단서와 대화 맥락을 사용해 생성 대기 없이 조사 시작
-
-![메인 서버가 다음 날 사건 생성을 요청하면 AI 서버가 Redis에 작업을 등록합니다. 메인 서버는 30초마다 최대 240회 상태를 조회합니다.](docs/architecture/maechuri-queue.svg)
 
 ### 사건과 이미지 생성
 
@@ -67,16 +57,16 @@
 ### 수사 노트의 데이터 구조
 
 - **[세션 필터](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/global/config/GameSessionFilter.kt#L19-L48)** — `game_session_id` 쿠키가 없거나 UUID 형식이 아니면 새 ID 발급
-- **[수사 기록](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/game/service/InteractionService.kt#L125-L142)** — 조사한 대상의 ID와 조사 시각 저장
+- **[수사 기록 저장 코드](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/game/service/InteractionService.kt#L125-L142)**
 
-| 필드 | 역할 | 예시 |
-| --- | --- | --- |
-| `gameSessionId`, `scenarioId` | 플레이 세션과 사건 구분 | 같은 사건을 조사하는 두 플레이어의 세션 구분 |
-| `recordTag`, `recordId` | 기록 종류와 해당 항목 식별 | `c:1`은 단서, `s:1`은 용의자, `f:1`은 밝혀진 사실 |
-| `interactedAt` | 조사 시각 기록 | 용의자와 대화하거나 단서를 확인한 시각 |
+| 필드 | 용도 |
+| --- | --- |
+| `gameSessionId`, `scenarioId` | 플레이 세션과 사건 구분 |
+| `recordTag`, `recordId` | `c:1`은 단서, `s:1`은 용의자, `f:1`은 밝혀진 사실 |
+| `interactedAt` | 대화 또는 단서 조사 시각 |
 
-- **[수사 노트 조회](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/game/service/RecordService.kt#L61-L106)** — 세션 기록을 종류별로 묶어 조회
-- **예시** — 단서 5개를 발견한 경우 사건의 단서 목록을 한 번 조회한 뒤 발견한 ID만 선택
+- **[수사 노트 조회](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/game/service/RecordService.kt#L61-L106)** — 종류별로 한 번씩 목록을 조회하고 발견한 ID만 선택
+
 - **비용** — 개별 DB 요청은 줄지만 미발견 단서까지 메모리에 로드
 
 <a id="deployment"></a>
@@ -89,11 +79,11 @@
 
 ![GitHub Actions에서 웹은 GitHub Pages로, 두 서버 이미지는 GHCR로 게시합니다. 브라우저는 메인 서버를 통해 AI 서버에 요청합니다.](docs/architecture/maechuri-deploy.svg)
 
-- **자동화 범위** — 서버 워크플로는 GHCR 게시까지 수행. 운영 컨테이너 교체와 재시작은 별도 절차
+- **운영 배포** — 컨테이너 교체와 재시작은 별도 진행
 
 ### Docker 이미지 구성
 
-- **플랫폼** — `linux/arm64` · **버전 추적** — `latest`와 커밋 태그 병행
+- **플랫폼** — `linux/arm64`
 
 | 서버 | 빌드 및 실행 방식 | 이미지 태그 |
 | --- | --- | --- |
@@ -129,7 +119,7 @@ docker compose logs --tail 50 app
 
 ### 브라우저에서 메인 서버로 보내는 요청
 
-- **[게임 컨트롤러](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/game/controller/ScenarioController.kt#L26-L143) 기본 경로** — `/api/scenarios` 뒤에 아래 경로 추가
+- **[게임 컨트롤러](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/game/controller/ScenarioController.kt#L26-L143) 기본 경로** — `/api/scenarios`
 
 | 메서드 | 경로 | 용도 |
 | --- | --- | --- |
@@ -157,9 +147,9 @@ docker compose logs --tail 50 app
 
 | 대상 | 확인하는 동작 |
 | --- | --- |
-| [사건 생성 스케줄러](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/main/src/test/kotlin/com/maechuri/mainserver/scenario/scheduler/ScenarioDailySchedulerTest.kt) | 다음 날 사건이 있으면 생성을 건너뛰고, 실패하거나 시간이 초과되면 정해진 횟수만큼 재시도하는지 확인합니다. |
-| [시나리오 생성](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/main/app/test/test_scenario_generation_graph.py) | 시나리오 생성 단계가 지정한 순서대로 실행되는지 확인합니다. |
-| [임베딩 모델](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/main/app/test/test_embedding.py) | 모델 로딩, 문장 벡터 생성, 유사도 계산과 다국어 입력 처리를 확인합니다. |
+| [사건 생성 스케줄러](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/main/src/test/kotlin/com/maechuri/mainserver/scenario/scheduler/ScenarioDailySchedulerTest.kt) | 다음 날 사건이 있으면 생성 생략, 실패·시간 초과 시 재시도 |
+| [시나리오 생성](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/main/app/test/test_scenario_generation_graph.py) | 사건 작성 → 설정 확장 → 세부 콘텐츠 생성 순서 |
+| [임베딩 모델](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/main/app/test/test_embedding.py) | 모델 로딩, 문장 벡터 생성, 유사도 계산과 다국어 입력 처리 |
 
 ### 시간 초과 재현
 
@@ -173,7 +163,7 @@ docker compose logs --tail 50 app
 
 <a id="engineering"></a>
 
-## 기술적 도전과 해결
+## 핵심 설계
 
 ### 단서 조사와 용의자 심문을 한 API로 처리하기
 
@@ -198,9 +188,11 @@ return when (tag) {
 
 ### 다음 날 사건의 중복 생성과 실패 처리
 
+![메인 서버가 다음 날 사건 생성을 요청하면 AI 서버가 Redis에 작업을 등록합니다. 메인 서버는 30초마다 최대 240회 상태를 조회합니다.](docs/architecture/maechuri-queue.svg)
+
 - **[스케줄러](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/main/src/main/kotlin/com/maechuri/mainserver/scenario/scheduler/ScenarioDailyScheduler.kt)** — 기동 시점과 자정에 다음 날 사건의 등록 여부를 먼저 확인
-- **상태 조회** — 미등록 시 작업 키를 받아 30초마다 확인
-- **재시도** — 요청당 최대 2시간 대기, 최초 요청을 포함해 최대 5회 시도
+
+- **재시도** — 요청당 최대 2시간 대기, 최초 요청 포함 최대 5회
 - **[AI 서버](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/e277bef51a5985a069a858ff682a22d4b917373c/app/api/routes/scenario.py#L111-L132)** — Redis에 같은 키가 있으면 처리 중에는 HTTP 409, 완료 후에는 기존 사건 ID 반환
 
 ```python
@@ -217,9 +209,10 @@ if existing_task is not None:
 
 ### AI 서버 빌드에서 임베딩 모델 재사용
 
-- **원인** — 소스 복사 후 모델을 내려받아 코드만 수정해도 모델 다운로드 캐시 무효화
-- **변경** — [Dockerfile](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/main/Dockerfile)에서 BGE-M3 다운로드를 소스 복사 앞으로 이동하고 [GitHub Actions](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/main/.github/workflows/ci.yml)에 빌드 캐시 저장
-- **[빌드 기록 비교](https://yunseong.dev/public/blog/project/maechuri/docker-caching-optimization)** — 모델 레이어 재사용 전후 20분 58초에서 1분 16초로 단축. GitHub Actions 실행 두 건 비교
+![소스 변경 시 BGE-M3 다운로드 레이어의 재사용 여부](docs/architecture/maechuri-build.svg)
+
+- **빌드 설정** — [Dockerfile](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/main/Dockerfile)에서 BGE-M3 다운로드를 소스 복사 앞으로 이동하고 [GitHub Actions](https://github.com/Apptive-Game-Team/MaechuriAIServer/blob/main/.github/workflows/ci.yml)에 빌드 캐시 저장
+- **[GitHub Actions 실행 2건](https://yunseong.dev/public/blog/project/maechuri/docker-caching-optimization)** — 이미지 빌드 및 게시 시간 20분 58초 → 1분 16초
 
 <a id="history"></a>
 <a id="주간-진행-상황"></a>
